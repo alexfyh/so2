@@ -1,0 +1,23 @@
+{
+  "team_name": "Sopgenious",
+  "repo_name": "sd-2026-sopgenious",
+  "members": [
+    {
+      "full_name": "Lucia Feiguin Malkoni",
+      "github_username": "Luciafeiguin"
+    },
+    {
+      "full_name": "Elena Monutti",
+      "github_username": "Elemonutti"
+    },
+    {
+      "full_name": "Franz Yepez",
+      "github_username": "Alexfyh"
+    }
+  ],
+  "admins": [
+    "GabrielEValenzuela",
+    "agumartina",
+    "NicoxMelia"
+  ]
+}
