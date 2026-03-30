@@ -12,9 +12,9 @@ enable_testing()
 # =============================================================================
 # Opciones
 # =============================================================================
-option(EXODUS_BUILD_TESTS "Build unit tests" ON)
-option(EXODUS_BUILD_BENCHMARKS "Build benchmarks" OFF)
-option(EXODUS_ENABLE_COVERAGE "Enable coverage flags (local only)" OFF)
+option(EOP_BUILD_TESTS "Build unit tests" ON)
+option(EOP_BUILD_BENCHMARKS "Build benchmarks" OFF)
+option(EOP_ENABLE_COVERAGE "Enable coverage flags (local only)" OFF)
 
 # =============================================================================
 # Flags de compilación
@@ -22,46 +22,33 @@ option(EXODUS_ENABLE_COVERAGE "Enable coverage flags (local only)" OFF)
 add_compile_options(-Wall -Wextra -Werror -Wpedantic)
 
 # =============================================================================
-# Biblioteca estática
+# TCP Server
 # =============================================================================
-add_library(exodus_lib STATIC
-  src/exodusBanner.cpp
+add_executable(eop_server
+  src/server/main.cpp
+  src/server/Server.cpp
 )
 
-target_include_directories(exodus_lib
-  PUBLIC include
-)
-
-# =============================================================================
-# Ejecutable principal
-# =============================================================================
-add_executable(exodus_app
-  src/app/main.cpp
-)
-
-target_include_directories(exodus_app PRIVATE include)
-target_link_libraries(exodus_app PRIVATE exodus_lib)
+target_include_directories(eop_server PRIVATE include)
 
 # =============================================================================
 # Tests (GTest)
 # =============================================================================
-if(EXODUS_BUILD_TESTS)
+if(EOP_BUILD_TESTS)
   find_package(GTest CONFIG REQUIRED)
 
   add_executable(unit_tests
-    tests/unit/exodusBanner_test.cpp
+    tests/unit/server_test.cpp
   )
 
   target_include_directories(unit_tests PRIVATE include)
   target_link_libraries(unit_tests PRIVATE
-    exodus_lib
     GTest::gtest
     GTest::gtest_main
   )
 
-  if(EXODUS_ENABLE_COVERAGE)
+  if(EOP_ENABLE_COVERAGE)
     target_compile_options(unit_tests PRIVATE -O0 -g --coverage)
-    target_compile_options(exodus_lib PRIVATE -O0 -g --coverage)
     target_link_options(unit_tests PRIVATE --coverage)
   endif()
 
@@ -72,7 +59,7 @@ endif()
 # =============================================================================
 # Benchmarks (Google Benchmark)
 # =============================================================================
-if(EXODUS_BUILD_BENCHMARKS)
+if(EOP_BUILD_BENCHMARKS)
   find_package(benchmark CONFIG REQUIRED)
 
   add_executable(benchmarks_run
