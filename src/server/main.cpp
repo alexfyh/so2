@@ -1,13 +1,28 @@
 #include "server/Server.hpp"
 
+#include <csignal>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <thread>
+#include <chrono>
 
 namespace
 {
+
+/// Global pointer used by the SIGTERM/SIGINT handler to reach the server.
+/// Set before entering the run loop; never written after that.
+eop::Server* g_server = nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
+void signalHandler(int /*sig*/) noexcept
+{
+    if (g_server != nullptr)
+    {
+        g_server->stop();
+    }
+}
 
 uint16_t readPort()
 {
@@ -46,7 +61,30 @@ int main()
     try
     {
         eop::Server server(readPort(), readMaxClients(), readIdleTimeout());
-        server.run();
+
+        // Install signal handlers before entering the run loop.
+        g_server = &server;
+        struct sigaction sa{};
+        sa.sa_handler = signalHandler;
+        ::sigemptyset(&sa.sa_mask);
+        sa.sa_flags = 0;
+        ::sigaction(SIGTERM, &sa, nullptr);
+        ::sigaction(SIGINT,  &sa, nullptr);
+
+        server.run(); // blocks until stop() is called
+
+        // Graceful drain: wait for active connections to finish (max 15 s).
+        static constexpr int DRAIN_TIMEOUT_SEC = 15;
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::seconds(DRAIN_TIMEOUT_SEC);
+
+        while (server.activeConnections() > 0 &&
+               std::chrono::steady_clock::now() < deadline)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+
+        g_server = nullptr;
         return EXIT_SUCCESS;
     }
     catch (const std::exception& ex)

@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eop-server
+  labels:
+    app: eop-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eop-server
+  template:
+    metadata:
+      labels:
+        app: eop-server
+    spec:
+      # restartPolicy: Always is the default for Deployment pods (AC1)
+      containers:
+        - name: eop-server
+          image: eop-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: tcp-server
+              containerPort: 9026
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: eop-server-config
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+          # Liveness probe: if the server stops accepting TCP connections,
+          # Kubernetes kills and restarts the container (AC1).
+          livenessProbe:
+            tcpSocket:
+              port: tcp-server
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # Readiness probe: Pod is only marked Ready once the server is
+          # accepting connections — traffic is held until then (AC2).
+          readinessProbe:
+            tcpSocket:
+              port: tcp-server
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 3
